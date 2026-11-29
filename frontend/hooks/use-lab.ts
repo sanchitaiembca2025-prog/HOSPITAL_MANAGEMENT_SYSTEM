@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import api from "@/lib/api"
-import { LabPatientResponse, SaveLabCostsRequest } from "@/types"
+import { LabPatientResponse, SaveLabCostsRequest, AiValidateRequest, AiValidationResponse } from "@/types"
 
 export function useLabPatient(patientId: string | number | null) {
   return useQuery({
@@ -42,6 +42,18 @@ export function useUploadTestResult() {
     },
     onSuccess: (_data, { visitId }) => {
       queryClient.invalidateQueries({ queryKey: ["visit", String(visitId)] })
+    },
+  })
+}
+
+export function useValidateLabOrder() {
+  return useMutation({
+    mutationFn: async ({
+      visitId,
+      ...data
+    }: AiValidateRequest & { visitId: number }) => {
+      const res = await api.post<AiValidationResponse>(`/visits/${visitId}/ai-validate`, data)
+      return res.data
     },
   })
 }

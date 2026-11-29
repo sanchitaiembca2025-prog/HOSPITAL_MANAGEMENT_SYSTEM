@@ -52,6 +52,8 @@ export interface VisitSummary {
   status: string
   invoiceId: number | null
   amountPaid: number | null
+  testResultReady: boolean
+  labCostsSubmitted: boolean
 }
 
 export interface PatientResponse {
@@ -247,6 +249,31 @@ export interface SeminarRequest {
   seminarDate: string
   durationHours: number
   hallNumber: string
+}
+
+export interface AiValidateRequest {
+  testNames: string[]
+  equipmentNames: string[]
+  resourceNames: string[]
+}
+
+export interface AiValidationItem {
+  name: string
+  category: "test" | "equipment" | "resource"
+  verdict: "APPROPRIATE" | "UNNECESSARY"
+  reason: string
+}
+
+export interface AiMissingItem {
+  name: string
+  reason: string
+}
+
+export interface AiValidationResponse {
+  status: "OK" | "WARNINGS" | "ERROR"
+  summary: string
+  items: AiValidationItem[]
+  missing: AiMissingItem[]
 }
 
 // ─── Convenience aliases used in UI components ────────────────────────────────

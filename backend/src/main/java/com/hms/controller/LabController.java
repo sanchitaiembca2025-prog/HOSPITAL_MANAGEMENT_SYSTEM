@@ -1,5 +1,8 @@
 package com.hms.controller;
 
+import com.hms.dto.request.AiValidateRequest;
+import com.hms.dto.response.AiValidationResponse;
+import com.hms.service.AiValidationService;
 import com.hms.dto.request.SaveLabCostsRequest;
 import com.hms.dto.response.LabPatientResponse;
 import com.hms.service.LabService;
@@ -19,6 +22,7 @@ import java.util.Map;
 public class LabController {
 
     private final LabService labService;
+    private final AiValidationService aiValidationService;
 
     @GetMapping("/lab/patients/{patientId}")
     @PreAuthorize("hasRole('LAB')")
@@ -44,5 +48,13 @@ public class LabController {
             @RequestParam("file") MultipartFile file) {
         labService.uploadTestResult(visitId, file);
         return ResponseEntity.ok(Map.of("message", "Test result uploaded"));
+    }
+
+    @PostMapping("/visits/{visitId}/ai-validate")
+    @PreAuthorize("hasRole('LAB')")
+    public ResponseEntity<AiValidationResponse> validateLabOrder(
+            @PathVariable Long visitId,
+            @Valid @RequestBody AiValidateRequest request) {
+        return ResponseEntity.ok(aiValidationService.validate(visitId, request));
     }
 }
