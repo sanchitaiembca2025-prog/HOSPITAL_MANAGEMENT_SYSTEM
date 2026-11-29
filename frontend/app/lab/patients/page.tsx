@@ -110,11 +110,23 @@ export default function LabPatientSearchPage() {
                       {activeVisit && <VisitStatusBadge status={activeVisit.status as VisitStatus} />}
                     </TableCell>
                     <TableCell>
-                      <Link href={`/lab/patients/${patient.patientId}`}>
-                        <Button variant="accent" size="sm">
-                          <FlaskConical className="h-4 w-4 mr-1" /> Open Lab
-                        </Button>
-                      </Link>
+                      {(() => {
+                        const labDone = activeVisit?.labCostsSubmitted && activeVisit?.testResultReady
+                        if (labDone) {
+                          return (
+                            <Button variant="accent" size="sm" disabled title="Lab costs and test result already submitted">
+                              <FlaskConical className="h-4 w-4 mr-1" /> Open Lab
+                            </Button>
+                          )
+                        }
+                        return (
+                          <Link href={`/lab/patients/${patient.patientId}`}>
+                            <Button variant="accent" size="sm">
+                              <FlaskConical className="h-4 w-4 mr-1" /> Open Lab
+                            </Button>
+                          </Link>
+                        )
+                      })()}
                     </TableCell>
                   </TableRow>
                 )

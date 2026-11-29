@@ -24,5 +24,7 @@ public record PatientResponse(
             LocalDateTime dischargeTime,
             String status,
             Long invoiceId,
-            java.math.BigDecimal amountPaid) {}
+            java.math.BigDecimal amountPaid,
+            boolean testResultReady,
+            boolean labCostsSubmitted) {}
 }

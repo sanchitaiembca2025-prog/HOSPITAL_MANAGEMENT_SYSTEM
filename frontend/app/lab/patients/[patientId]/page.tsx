@@ -13,12 +13,14 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useLabPatient, useSaveLabCosts, useUploadTestResult } from "@/hooks/use-lab"
+import { useLabPatient, useSaveLabCosts, useUploadTestResult, useValidateLabOrder } from "@/hooks/use-lab"
 import { useAvailableTests, useActiveEquipment, useActiveResources } from "@/hooks/use-catalogue"
 import { formatCurrency } from "@/lib/utils"
+import { AiValidationPanel } from "@/components/hms/AiValidationPanel"
+import { AiValidationResponse } from "@/types"
 import {
   UserX, Loader2, Upload, CheckCircle2, FlaskConical, Wrench, Package,
-  Plus, Trash2, Check,
+  Plus, Trash2, Check, ShieldCheck,
 } from "lucide-react"
 import { CatalogueTestResponse, CatalogueEquipmentResponse, CatalogueResourceResponse } from "@/types"
 
@@ -294,6 +296,7 @@ export default function LabPatientDetailPage() {
 
   const saveCostsMutation = useSaveLabCosts()
   const uploadMutation = useUploadTestResult()
+  const validateMutation = useValidateLabOrder()
 
   // Selected items per category
   const [selectedTests, setSelectedTests] = useState<SelectedItem[]>([])
@@ -307,6 +310,7 @@ export default function LabPatientDetailPage() {
 
   const [resultFile, setResultFile] = useState<File | null>(null)
   const [costsSaved, setCostsSaved] = useState(false)
+  const [validationResult, setValidationResult] = useState<AiValidationResponse | null>(null)
 
   // Normalise catalogue data for the picker
   const testItems = testsData.map((t: CatalogueTestResponse) => ({
@@ -321,12 +325,16 @@ export default function LabPatientDetailPage() {
 
   // Qty change helpers
   const makeQtyChanger = (setter: React.Dispatch<React.SetStateAction<SelectedItem[]>>) =>
-    (id: number, qty: number) =>
+    (id: number, qty: number) => {
+      setValidationResult(null)
       setter((prev) => prev.map((s) => (s.id === id ? { ...s, qty } : s)))
+    }
 
   const makeRemover = (setter: React.Dispatch<React.SetStateAction<SelectedItem[]>>) =>
-    (id: number) => setter((prev) => prev.filter((s) => s.id !== id))
-
+    (id: number) => {
+      setValidationResult(null)
+      setter((prev) => prev.filter((s) => s.id !== id))
+    }
   // Running grand total
   const grandTotal = useMemo(() => {
     const sum = (items: SelectedItem[]) =>
@@ -337,8 +345,23 @@ export default function LabPatientDetailPage() {
   const hasSelections =
     selectedTests.length > 0 || selectedEquip.length > 0 || selectedResources.length > 0
 
-  const handleSaveCosts = () => {
+  const handleValidate = () => {
     if (!patient) return
+    validateMutation.mutate(
+      {
+        visitId: patient.visitId,
+        testNames: selectedTests.map((t) => t.name),
+        equipmentNames: selectedEquip.map((e) => e.name),
+        resourceNames: selectedResources.map((r) => r.name),
+      },
+      {
+        onSuccess: (data) => setValidationResult(data),
+        onError: () => toast.error("AI validation failed — check connection"),
+      }
+    )
+  }
+
+  const handleSaveCosts = () => {    if (!patient) return
     saveCostsMutation.mutate(
       {
         visitId: patient.visitId,
@@ -483,6 +506,25 @@ export default function LabPatientDetailPage() {
           {costsSaved && (
             <div className="flex items-center gap-2 text-success-700 text-sm bg-success-50 border border-success-200 rounded-md px-3 py-2">
               <CheckCircle2 className="h-4 w-4 shrink-0" /> Lab costs saved and added to invoice.
+            </div>
+          )}
+
+          {/* AI validation */}
+          {hasSelections && patient?.prescriptionReady && (
+            <div className="space-y-3">
+              <Button
+                variant="outline"
+                onClick={handleValidate}
+                disabled={validateMutation.isPending}
+                className="border-primary-300 text-primary-700 hover:bg-primary-50"
+              >
+                {validateMutation.isPending ? (
+                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Validating…</>
+                ) : (
+                  <><ShieldCheck className="mr-2 h-4 w-4" /> Validate with AI</>
+                )}
+              </Button>
+              {validationResult && <AiValidationPanel result={validationResult} />}
             </div>
           )}
 

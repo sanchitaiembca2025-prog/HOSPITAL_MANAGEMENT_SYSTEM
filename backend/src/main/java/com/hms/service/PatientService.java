@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -43,7 +44,9 @@ public class PatientService {
                                     v.getDischargeTime(),
                                     v.getStatus().name(),
                                     v.getInvoice() != null ? v.getInvoice().getInvoiceId() : null,
-                                    v.getInvoice() != null ? v.getInvoice().getTotalAmount() : null))
+                                    v.getInvoice() != null ? v.getInvoice().getTotalAmount() : null,
+                                    v.getTestResultPath() != null,
+                                    labCostsSubmitted(v)))
                             .toList();
                     return new PatientResponse(
                             patient.getPatientId(),
@@ -73,7 +76,9 @@ public class PatientService {
                         v.getDischargeTime(),
                         v.getStatus().name(),
                         v.getInvoice() != null ? v.getInvoice().getInvoiceId() : null,
-                        v.getInvoice() != null ? v.getInvoice().getTotalAmount() : null))
+                        v.getInvoice() != null ? v.getInvoice().getTotalAmount() : null,
+                        v.getTestResultPath() != null,
+                        labCostsSubmitted(v)))
                 .toList();
 
         return new PatientResponse(
@@ -86,5 +91,12 @@ public class PatientService {
                 patient.getAge(),
                 patient.getRegisteredAt(),
                 summaries);
+    }
+
+    private boolean labCostsSubmitted(Visit v) {
+        if (v.getInvoice() == null) return false;
+        var inv = v.getInvoice();
+        return inv.getTestCost().add(inv.getEquipmentCost()).add(inv.getResourceCost())
+                .compareTo(BigDecimal.ZERO) > 0;
     }
 }

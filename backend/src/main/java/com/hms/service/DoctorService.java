@@ -69,7 +69,12 @@ public class DoctorService {
                         v.getVisitId(), v.getIssue(), v.getDoctor().getFullName(),
                         v.getEntryTime(), v.getDischargeTime(), v.getStatus().name(),
                         v.getInvoice() != null ? v.getInvoice().getInvoiceId() : null,
-                        v.getInvoice() != null ? v.getInvoice().getTotalAmount() : null))
+                        v.getInvoice() != null ? v.getInvoice().getTotalAmount() : null,
+                        v.getTestResultPath() != null,
+                        v.getInvoice() != null &&
+                                v.getInvoice().getTestCost().add(v.getInvoice().getEquipmentCost())
+                                        .add(v.getInvoice().getResourceCost())
+                                        .compareTo(java.math.BigDecimal.ZERO) > 0))
                 .toList();
 
         return new PatientResponse(patient.getPatientId(), patient.getFirstName(), patient.getLastName(),
